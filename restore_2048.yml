@@ -1,0 +1,51 @@
+---
+- name: Restore 2048 Game to Original State
+  hosts: localhost
+  become: false
+  vars:
+    project_dir: "/home/breath/ollama-webui/2048"
+  tasks:
+    - name: Check if original files exist
+      stat:
+        path: "{{ project_dir }}/{{ item }}.original"
+      loop:
+        - "index.html"
+        - "script.js"
+        - "style.css"
+      register: original_files
+
+    - name: Restore index.html from backup
+      copy:
+        src: "{{ project_dir }}/index.html.original"
+        dest: "{{ project_dir }}/index.html"
+        mode: '0644'
+      when: original_files.results[0].stat.exists
+
+    - name: Restore script.js from backup
+      copy:
+        src: "{{ project_dir }}/script.js.original"
+        dest: "{{ project_dir }}/script.js"
+        mode: '0644'
+      when: original_files.results[1].stat.exists
+
+    - name: Restore style.css from backup
+      copy:
+        src: "{{ project_dir }}/style.css.original"
+        dest: "{{ project_dir }}/style.css"
+        mode: '0644'
+      when: original_files.results[2].stat.exists
+
+    - name: Create backup of current files if not exists
+      copy:
+        src: "{{ project_dir }}/{{ item }}"
+        dest: "{{ project_dir }}/{{ item }}.original"
+        mode: '0644'
+      loop:
+        - "index.html"
+        - "script.js"
+        - "style.css"
+      when: not original_files.results[0].stat.exists or not original_files.results[1].stat.exists or not original_files.results[2].stat.exists
+
+    - name: Show current status
+      debug:
+        msg: "2048 game files restored to original state"
